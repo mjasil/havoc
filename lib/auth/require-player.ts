@@ -15,7 +15,7 @@ export async function requirePlayer() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?role=player");
+    redirect("/login");
   }
 
   const { data: player } = await supabase
@@ -25,11 +25,11 @@ export async function requirePlayer() {
     .maybeSingle();
 
   if (!player) {
-    redirect("/login?role=player&error=not_authorized");
+    redirect("/login?error=not_authorized");
   }
 
   if (player.status === "suspended") {
-    redirect("/login?role=player&error=suspended");
+    redirect("/login?error=suspended");
   }
 
   return { user, player };

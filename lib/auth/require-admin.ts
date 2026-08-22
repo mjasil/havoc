@@ -17,7 +17,7 @@ export async function requireAdmin() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login?role=admin");
+    redirect("/admin/login");
   }
 
   const { data: admin } = await supabase
@@ -27,7 +27,7 @@ export async function requireAdmin() {
     .maybeSingle();
 
   if (!admin) {
-    redirect("/login?role=admin&error=not_authorized");
+    redirect("/admin/login?error=not_authorized");
   }
 
   return { user, admin };
