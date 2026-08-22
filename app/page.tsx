@@ -42,6 +42,15 @@ export default async function HomePage() {
           fixtures={<FixturesTab tournament={tournament} />}
         />
       </div>
+
+      <footer className="relative border-t border-[var(--havoc-border)] px-4 py-6 text-center">
+        <a
+          href="/rules"
+          className="text-xs uppercase tracking-widest text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] underline underline-offset-4"
+        >
+          Tournament Rules
+        </a>
+      </footer>
     </main>
   );
 }
