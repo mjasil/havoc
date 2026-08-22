@@ -1,5 +1,6 @@
 import { requirePlayer } from "@/lib/auth/require-player";
 import { getPlayerDashboardData } from "@/lib/queries/player";
+import { getPlayerAnnouncements } from "@/lib/queries/public";
 import { logoutAction } from "@/lib/actions/auth";
 
 export const metadata = { title: "My Dashboard | HAVOC" };
@@ -11,6 +12,7 @@ const ROUND_LABELS: Record<number, string> = {
 export default async function PlayerDashboardPage() {
   const { player } = await requirePlayer();
   const { stats, currentMatch, history } = await getPlayerDashboardData(player.id);
+  const announcements = await getPlayerAnnouncements(player.tournament_id);
 
   return (
     <main className="min-h-screen bg-[var(--havoc-bg)]">
@@ -82,6 +84,31 @@ export default async function PlayerDashboardPage() {
               ))}
             </div>
           )}
+        </section>
+
+        {announcements.length > 0 && (
+          <section>
+            <h2 className="text-xs font-bold tracking-widest uppercase text-[var(--havoc-text-dim)] mb-4">
+              Announcements
+            </h2>
+            <div className="space-y-2">
+              {announcements.map((a) => (
+                <div key={a.id} className="havoc-card p-4">
+                  <p className="text-sm font-medium">{a.title}</p>
+                  <p className="text-sm text-[var(--havoc-text-dim)] mt-1">{a.body}</p>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section className="pt-4 border-t border-[var(--havoc-border)]">
+          <a
+            href="/player/profile"
+            className="text-xs uppercase tracking-widest text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] underline underline-offset-4"
+          >
+            Profile & Password
+          </a>
         </section>
       </div>
     </main>

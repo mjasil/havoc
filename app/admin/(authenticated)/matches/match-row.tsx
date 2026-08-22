@@ -5,6 +5,7 @@ import {
   markMatchLiveAction,
   enterMatchResultAction,
   setMatchStatusAction,
+  updateLiveScoreAction,
 } from "@/lib/actions/matches";
 
 type MatchWithPlayers = {
@@ -13,6 +14,8 @@ type MatchWithPlayers = {
   status: string;
   score1: number | null;
   score2: number | null;
+  live_score1: number | null;
+  live_score2: number | null;
   winner_id: string | null;
   player1_id: string | null;
   player2_id: string | null;
@@ -30,6 +33,10 @@ export function MatchRow({ match }: { match: MatchWithPlayers }) {
   );
   const [statusState, statusAction, statusPending] = useActionState(
     setMatchStatusAction,
+    EMPTY_STATE
+  );
+  const [liveScoreState, liveScoreAction, liveScorePending] = useActionState(
+    updateLiveScoreAction,
     EMPTY_STATE
   );
   const [entering, setEntering] = useState(false);
@@ -91,6 +98,40 @@ export function MatchRow({ match }: { match: MatchWithPlayers }) {
       <p className="text-sm font-medium mb-3">
         {match.player1?.display_name} vs {match.player2?.display_name}
       </p>
+
+      {match.status === "live" && (
+        <form
+          action={liveScoreAction}
+          className="flex items-center gap-2 mb-3 bg-[var(--havoc-bg)] border border-[var(--havoc-accent)]/40 p-2"
+        >
+          <input type="hidden" name="matchId" value={match.id} />
+          <input
+            type="number"
+            name="liveScore1"
+            min={0}
+            defaultValue={match.live_score1 ?? 0}
+            className="w-14 bg-transparent text-center text-sm border border-[var(--havoc-border)] py-1"
+          />
+          <span className="text-xs text-[var(--havoc-text-dim)]">Live Score</span>
+          <input
+            type="number"
+            name="liveScore2"
+            min={0}
+            defaultValue={match.live_score2 ?? 0}
+            className="w-14 bg-transparent text-center text-sm border border-[var(--havoc-border)] py-1"
+          />
+          <button
+            type="submit"
+            disabled={liveScorePending}
+            className="ml-auto text-[10px] font-bold uppercase tracking-widest px-2 py-1 border border-[var(--havoc-border)] hover:border-[var(--havoc-accent)] disabled:opacity-50"
+          >
+            {liveScorePending ? "…" : "Update"}
+          </button>
+        </form>
+      )}
+      {liveScoreState.error && (
+        <p className="text-xs text-[var(--havoc-accent)] mb-2">{liveScoreState.error}</p>
+      )}
 
       {!entering ? (
         <div className="flex gap-2 flex-wrap">

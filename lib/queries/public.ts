@@ -23,3 +23,26 @@ export async function getLeaderboardData(tournamentId: string) {
     .order("current_round", { ascending: false });
   return data ?? [];
 }
+
+export async function getPublicAnnouncements(tournamentId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("announcements")
+    .select("*")
+    .eq("tournament_id", tournamentId)
+    .eq("visibility", "public")
+    .order("created_at", { ascending: false })
+    .limit(5);
+  return data ?? [];
+}
+
+export async function getPlayerAnnouncements(tournamentId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("announcements")
+    .select("*")
+    .eq("tournament_id", tournamentId)
+    .order("created_at", { ascending: false })
+    .limit(10);
+  return data ?? [];
+}

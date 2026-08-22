@@ -98,3 +98,40 @@ export async function logoutAction() {
   await supabase.auth.signOut();
   redirect("/login");
 }
+
+export type ChangePasswordState = { error: string | null; success: boolean };
+
+/**
+ * Lets a logged-in player change their own password. Uses the regular
+ * session-bound client (not the service-role admin client) — Supabase
+ * Auth's updateUser works for the currently authenticated user without
+ * needing elevated privileges.
+ */
+export async function changeOwnPasswordAction(
+  _prevState: ChangePasswordState,
+  formData: FormData
+): Promise<ChangePasswordState> {
+  const newPassword = String(formData.get("newPassword") ?? "");
+  const confirmPassword = String(formData.get("confirmPassword") ?? "");
+
+  if (newPassword.length < 8) {
+    return { error: "Password must be at least 8 characters.", success: false };
+  }
+  if (newPassword !== confirmPassword) {
+    return { error: "Passwords don't match.", success: false };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.updateUser({ password: newPassword });
+
+  if (error) {
+    return { error: "Could not update password. Try logging in again.", success: false };
+  }
+
+  await supabase
+    .from("players")
+    .update({ must_change_password: false })
+    .eq("auth_user_id", (await supabase.auth.getUser()).data.user?.id ?? "");
+
+  return { error: null, success: true };
+}

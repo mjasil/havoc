@@ -118,3 +118,30 @@ export async function setMatchStatusAction(
   revalidatePath("/admin/matches");
   return { error: null, success: true };
 }
+
+export async function updateLiveScoreAction(
+  _prevState: MatchActionState,
+  formData: FormData
+): Promise<MatchActionState> {
+  await requireAdmin();
+  const matchId = String(formData.get("matchId") ?? "");
+  const liveScore1 = Number(formData.get("liveScore1"));
+  const liveScore2 = Number(formData.get("liveScore2"));
+
+  if (!matchId || Number.isNaN(liveScore1) || Number.isNaN(liveScore2)) {
+    return { ...EMPTY_STATE, error: "Enter valid live scores." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("matches")
+    .update({ live_score1: liveScore1, live_score2: liveScore2 })
+    .eq("id", matchId)
+    .eq("status", "live");
+
+  if (error) return { ...EMPTY_STATE, error: "Could not update live score." };
+
+  revalidatePath("/live");
+  revalidatePath("/admin/matches");
+  return { error: null, success: true };
+}

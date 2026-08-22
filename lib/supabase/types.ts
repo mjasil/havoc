@@ -158,6 +158,8 @@ export type Database = {
           created_at: string
           id: string
           is_bye: boolean
+          live_score1: number | null
+          live_score2: number | null
           next_match_id: string | null
           next_match_slot: number | null
           notes: string | null
@@ -179,6 +181,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_bye?: boolean
+          live_score1?: number | null
+          live_score2?: number | null
           next_match_id?: string | null
           next_match_slot?: number | null
           notes?: string | null
@@ -200,6 +204,8 @@ export type Database = {
           created_at?: string
           id?: string
           is_bye?: boolean
+          live_score1?: number | null
+          live_score2?: number | null
           next_match_id?: string | null
           next_match_slot?: number | null
           notes?: string | null

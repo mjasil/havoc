@@ -1,10 +1,12 @@
 import Image from "next/image";
 import type { Tables } from "@/lib/supabase/types";
 import { getTournamentStats } from "@/lib/queries/tournament";
+import { getPublicAnnouncements } from "@/lib/queries/public";
 
 export async function DetailsTab({ tournament }: { tournament: Tables<"tournaments"> }) {
   const stats = await getTournamentStats(tournament.id);
   const slotsRemaining = Math.max(0, tournament.max_players - stats.approvedPlayers);
+  const announcements = await getPublicAnnouncements(tournament.id);
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -51,10 +53,40 @@ export async function DetailsTab({ tournament }: { tournament: Tables<"tournamen
         </div>
       )}
 
+      {tournament.status === "live" && (
+        <div className="text-center">
+          <a
+            href="/live"
+            className="inline-block bg-[var(--havoc-accent)] text-white font-bold tracking-widest uppercase py-3 px-8 hover:brightness-110 transition-all text-sm"
+          >
+            🔴 Watch Live
+          </a>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-4 text-sm">
         <DateRow label="Registration Deadline" value={tournament.reg_end} />
         <DateRow label="Tournament Starts" value={tournament.tournament_start} />
       </div>
+
+      {announcements.length > 0 && (
+        <div>
+          <h3 className="text-xs font-bold tracking-widest uppercase text-[var(--havoc-text-dim)] mb-3">
+            Announcements
+          </h3>
+          <div className="space-y-2">
+            {announcements.map((a) => (
+              <div key={a.id} className="havoc-card p-4">
+                <p className="text-sm font-medium">{a.title}</p>
+                <p className="text-sm text-[var(--havoc-text-dim)] mt-1">{a.body}</p>
+                <p className="text-[10px] uppercase tracking-widest text-[var(--havoc-text-dim)] mt-2">
+                  {new Date(a.created_at).toLocaleDateString()}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
