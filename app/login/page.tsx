@@ -1,5 +1,6 @@
 import { getCurrentTournament } from "@/lib/queries/tournament";
 import { LoginRegisterPanel } from "./login-register-panel";
+import { BackButton } from "@/components/back-button";
 import Image from "next/image";
 
 export const metadata = {
@@ -35,6 +36,9 @@ export default async function LoginPage({
       />
 
       <div className="relative w-full max-w-md">
+        <div className="mb-4">
+          <BackButton fallbackHref="/" label="Home" />
+        </div>
         <div className="text-center mb-10">
           <Image
             src="/brand/rz7-logo.png"

@@ -1,5 +1,6 @@
 import { getCurrentTournament, getTournamentStats } from "@/lib/queries/tournament";
 import { RegistrationForm } from "./registration-form";
+import { BackButton } from "@/components/back-button";
 
 export const metadata = {
   title: "Register | HAVOC",
@@ -11,6 +12,9 @@ export default async function RegisterPage() {
 
   return (
     <main className="min-h-screen bg-[var(--havoc-bg)] flex items-center justify-center px-4 py-12 relative overflow-hidden">
+      <div className="absolute top-4 left-4 z-10">
+        <BackButton fallbackHref="/" label="Home" />
+      </div>
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 opacity-[0.06]"
