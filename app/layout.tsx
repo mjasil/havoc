@@ -8,6 +8,10 @@ export const metadata: Metadata = {
   },
   description:
     "HAVOC is a competitive eFootball knockout tournament organized by RAZEUS7 [RZ7].",
+  icons: {
+    icon: "/favicon.ico",
+    apple: "/brand/rz7-icon-192.png",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

@@ -1,3 +1,4 @@
+import Image from "next/image";
 import type { Tables } from "@/lib/supabase/types";
 import { getTournamentStats } from "@/lib/queries/tournament";
 
@@ -8,6 +9,14 @@ export async function DetailsTab({ tournament }: { tournament: Tables<"tournamen
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="text-center relative">
+        <Image
+          src="/brand/rz7-logo.png"
+          alt={`${tournament.organizer_short} logo`}
+          width={96}
+          height={87}
+          className="mx-auto mb-4"
+          priority
+        />
         <p className="text-xs tracking-[0.3em] text-[var(--havoc-text-dim)] uppercase mb-3">
           {tournament.organizer_name} [{tournament.organizer_short}] Presents
         </p>

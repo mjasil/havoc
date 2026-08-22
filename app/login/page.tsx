@@ -1,5 +1,6 @@
 import { getCurrentTournament } from "@/lib/queries/tournament";
 import { LoginRegisterPanel } from "./login-register-panel";
+import Image from "next/image";
 
 export const metadata = {
   title: "Login | HAVOC",
@@ -35,6 +36,14 @@ export default async function LoginPage({
 
       <div className="relative w-full max-w-md">
         <div className="text-center mb-10">
+          <Image
+            src="/brand/rz7-logo.png"
+            alt={`${tournament?.organizer_short ?? "RZ7"} logo`}
+            width={80}
+            height={73}
+            className="mx-auto mb-4"
+            priority
+          />
           <p className="text-xs tracking-[0.3em] text-[var(--havoc-text-dim)] uppercase mb-3">
             {tournament?.organizer_name ?? "RAZEUS7"} [{tournament?.organizer_short ?? "RZ7"}] Presents
           </p>
