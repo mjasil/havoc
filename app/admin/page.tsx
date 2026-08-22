@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getCurrentTournament, getTournamentStats } from "@/lib/queries/tournament";
 import { logoutAction } from "@/lib/actions/auth";
@@ -51,8 +52,13 @@ export default async function AdminDashboardPage() {
 
       <div className="px-6 py-8 max-w-6xl mx-auto">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 mb-10">
-          <StatCard label="Registrations" value={stats.totalRegistrations} />
-          <StatCard label="Pending Review" value={stats.pendingRegistrations} accent={stats.pendingRegistrations > 0} />
+          <StatCard label="Registrations" value={stats.totalRegistrations} href="/admin/registrations?status=all" />
+          <StatCard
+            label="Pending Review"
+            value={stats.pendingRegistrations}
+            accent={stats.pendingRegistrations > 0}
+            href="/admin/registrations?status=pending"
+          />
           <StatCard label="Approved Players" value={stats.approvedPlayers} />
           <StatCard label="Active" value={stats.activePlayers} />
           <StatCard label="Matches Done" value={stats.matchesCompleted} />
@@ -93,9 +99,19 @@ export default async function AdminDashboardPage() {
   );
 }
 
-function StatCard({ label, value, accent }: { label: string; value: number; accent?: boolean }) {
-  return (
-    <div className="havoc-card p-4">
+function StatCard({
+  label,
+  value,
+  accent,
+  href,
+}: {
+  label: string;
+  value: number;
+  accent?: boolean;
+  href?: string;
+}) {
+  const content = (
+    <>
       <p className="text-2xl font-black tabular-nums">{value}</p>
       <p
         className={`text-[10px] uppercase tracking-widest mt-1 ${
@@ -104,8 +120,18 @@ function StatCard({ label, value, accent }: { label: string; value: number; acce
       >
         {label}
       </p>
-    </div>
+    </>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="havoc-card p-4 block hover:border-[var(--havoc-text-dim)] transition-colors">
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className="havoc-card p-4">{content}</div>;
 }
 
 function StatusRow({ label, value }: { label: string; value: string }) {
