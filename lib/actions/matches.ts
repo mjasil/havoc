@@ -145,3 +145,35 @@ export async function updateLiveScoreAction(
   revalidatePath("/admin/matches");
   return { error: null, success: true };
 }
+
+export async function scheduleMatchAction(
+  _prevState: MatchActionState,
+  formData: FormData
+): Promise<MatchActionState> {
+  const { admin } = await requireAdmin();
+  const matchId = String(formData.get("matchId") ?? "");
+  const scheduledAt = String(formData.get("scheduledAt") ?? "");
+
+  if (!matchId) return { ...EMPTY_STATE, error: "Missing match id." };
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("matches")
+    .update({ scheduled_at: scheduledAt || null, updated_at: new Date().toISOString() })
+    .eq("id", matchId);
+
+  if (error) return { ...EMPTY_STATE, error: "Could not save the schedule." };
+
+  await supabase.from("audit_logs").insert({
+    admin_id: admin.id,
+    action: "schedule_match",
+    entity_type: "match",
+    entity_id: matchId,
+    new_value: { scheduled_at: scheduledAt || null },
+  });
+
+  revalidatePath("/admin/matches");
+  revalidatePath("/player/dashboard");
+  revalidatePath("/");
+  return { error: null, success: true };
+}

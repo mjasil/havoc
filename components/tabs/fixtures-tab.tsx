@@ -35,6 +35,17 @@ export async function FixturesTab({ tournament }: { tournament: Tables<"tourname
               {m.player2?.display_name ?? "TBD"}
             </span>
           </div>
+          {m.status === "upcoming" && m.scheduled_at && (
+            <p className="text-[10px] text-center text-[var(--havoc-text-dim)] mt-2">
+              {new Date(m.scheduled_at).toLocaleString(undefined, {
+                weekday: "short",
+                month: "short",
+                day: "numeric",
+                hour: "numeric",
+                minute: "2-digit",
+              })}
+            </p>
+          )}
         </div>
       ))}
     </div>

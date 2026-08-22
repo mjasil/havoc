@@ -6,6 +6,7 @@ import {
   enterMatchResultAction,
   setMatchStatusAction,
   updateLiveScoreAction,
+  scheduleMatchAction,
 } from "@/lib/actions/matches";
 
 type MatchWithPlayers = {
@@ -17,6 +18,7 @@ type MatchWithPlayers = {
   live_score1: number | null;
   live_score2: number | null;
   winner_id: string | null;
+  scheduled_at: string | null;
   player1_id: string | null;
   player2_id: string | null;
   player1: { id: string; display_name: string; player_code: string } | null;
@@ -37,6 +39,10 @@ export function MatchRow({ match }: { match: MatchWithPlayers }) {
   );
   const [liveScoreState, liveScoreAction, liveScorePending] = useActionState(
     updateLiveScoreAction,
+    EMPTY_STATE
+  );
+  const [scheduleState, scheduleAction, schedulePending] = useActionState(
+    scheduleMatchAction,
     EMPTY_STATE
   );
   const [entering, setEntering] = useState(false);
@@ -95,9 +101,36 @@ export function MatchRow({ match }: { match: MatchWithPlayers }) {
         </span>
       </div>
 
-      <p className="text-sm font-medium mb-3">
+      <p className="text-sm font-medium mb-1">
         {match.player1?.display_name} vs {match.player2?.display_name}
       </p>
+
+      {match.status === "upcoming" && (
+        <form action={scheduleAction} className="flex items-center gap-2 mb-3">
+          <input type="hidden" name="matchId" value={match.id} />
+          <input
+            type="datetime-local"
+            name="scheduledAt"
+            defaultValue={match.scheduled_at ? match.scheduled_at.slice(0, 16) : ""}
+            className="bg-[var(--havoc-bg)] border border-[var(--havoc-border)] px-2 py-1.5 text-xs text-[var(--havoc-text-dim)] focus:outline-none focus:border-[var(--havoc-accent)]"
+          />
+          <button
+            type="submit"
+            disabled={schedulePending}
+            className="text-[10px] font-bold uppercase tracking-widest px-2 py-1.5 border border-[var(--havoc-border)] hover:border-[var(--havoc-accent)] disabled:opacity-50"
+          >
+            {schedulePending ? "…" : "Set Time"}
+          </button>
+        </form>
+      )}
+      {match.status !== "upcoming" && match.scheduled_at && (
+        <p className="text-xs text-[var(--havoc-text-dim)] mb-3">
+          {new Date(match.scheduled_at).toLocaleString()}
+        </p>
+      )}
+      {scheduleState.error && (
+        <p className="text-xs text-[var(--havoc-accent)] mb-2">{scheduleState.error}</p>
+      )}
 
       {match.status === "live" && (
         <form
