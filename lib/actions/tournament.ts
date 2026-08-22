@@ -113,6 +113,7 @@ export async function updateTournamentSettingsAction(
     "reg_open",
     "reg_closed",
     "live",
+    "paused",
     "completed",
   ];
   if (!validStatuses.includes(status)) {
@@ -168,4 +169,66 @@ export async function updateTournamentSettingsAction(
   revalidatePath("/tournament");
 
   return { ...EMPTY_STATE, success: true, warning };
+}
+
+/**
+ * One-click pause/resume, separate from the full settings form — pausing
+ * is often an in-the-moment decision (a dispute mid-match, a break),
+ * so it shouldn't require opening the settings panel. Only toggles
+ * between "live" and "paused"; does nothing if the tournament is in any
+ * other status (draft/reg_open/reg_closed/completed aren't pausable).
+ */
+export async function togglePauseAction(
+  _prevState: TournamentActionState,
+  formData: FormData
+): Promise<TournamentActionState> {
+  const { admin } = await requireAdmin();
+  const supabase = await createClient();
+
+  const tournamentId = String(formData.get("tournamentId") ?? "");
+  if (!tournamentId) {
+    return { ...EMPTY_STATE, error: "Missing tournament id." };
+  }
+
+  const { data: current } = await supabase
+    .from("tournaments")
+    .select("status")
+    .eq("id", tournamentId)
+    .single();
+
+  if (!current) {
+    return { ...EMPTY_STATE, error: "Tournament not found." };
+  }
+
+  if (current.status !== "live" && current.status !== "paused") {
+    return {
+      ...EMPTY_STATE,
+      error: "Only a live tournament can be paused or resumed.",
+    };
+  }
+
+  const nextStatus = current.status === "live" ? "paused" : "live";
+
+  const { error } = await supabase
+    .from("tournaments")
+    .update({ status: nextStatus, updated_at: new Date().toISOString() })
+    .eq("id", tournamentId);
+
+  if (error) {
+    return { ...EMPTY_STATE, error: "Could not update tournament status." };
+  }
+
+  await supabase.from("audit_logs").insert({
+    admin_id: admin.id,
+    action: nextStatus === "paused" ? "pause_tournament" : "resume_tournament",
+    entity_type: "tournament",
+    entity_id: tournamentId,
+    old_value: { status: current.status },
+    new_value: { status: nextStatus },
+  });
+
+  revalidatePath("/admin");
+  revalidatePath("/");
+
+  return { ...EMPTY_STATE, success: true };
 }

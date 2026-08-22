@@ -4,6 +4,7 @@ import { getCurrentTournament, getTournamentStats } from "@/lib/queries/tourname
 import { logoutAction } from "@/lib/actions/auth";
 import { CreateTournamentForm } from "./create-tournament-form";
 import { TournamentSettingsPanel } from "./tournament-settings-panel";
+import { PauseToggleButton } from "./pause-toggle-button";
 
 export const metadata = {
   title: "Admin Dashboard | HAVOC",
@@ -40,14 +41,17 @@ export default async function AdminDashboardPage() {
           </p>
           <h1 className="text-2xl font-black tracking-tight">{tournament.name}</h1>
         </div>
-        <form action={logoutAction}>
-          <button
-            type="submit"
-            className="text-xs uppercase tracking-widest text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] transition-colors border border-[var(--havoc-border)] px-4 py-2"
-          >
-            Sign Out
-          </button>
-        </form>
+        <div className="flex items-center gap-3">
+          <PauseToggleButton tournamentId={tournament.id} status={tournament.status} />
+          <form action={logoutAction}>
+            <button
+              type="submit"
+              className="text-xs uppercase tracking-widest text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] transition-colors border border-[var(--havoc-border)] px-4 py-2"
+            >
+              Sign Out
+            </button>
+          </form>
+        </div>
       </header>
 
       <div className="px-6 py-8 max-w-6xl mx-auto">
@@ -157,6 +161,7 @@ function statusLabel(status: string) {
     reg_open: "Registration Open",
     reg_closed: "Registration Closed",
     live: "Tournament Live",
+    paused: "Paused",
     completed: "Completed",
   };
   return labels[status] ?? status;

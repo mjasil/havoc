@@ -522,6 +522,7 @@ export type Database = {
         | "reg_open"
         | "reg_closed"
         | "live"
+        | "paused"
         | "completed"
     }
     CompositeTypes: {

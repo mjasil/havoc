@@ -65,11 +65,17 @@ function StatusBadge({ status }: { status: string }) {
     reg_open: "Registration Open",
     reg_closed: "Registration Closed",
     live: "Tournament Live",
+    paused: "Tournament Paused",
     completed: "Tournament Complete",
   };
   const isLive = status === "live";
+  const isPaused = status === "paused";
   return (
-    <span className="inline-flex items-center gap-2 border border-[var(--havoc-border)] px-4 py-2 text-xs font-bold uppercase tracking-widest">
+    <span
+      className={`inline-flex items-center gap-2 border px-4 py-2 text-xs font-bold uppercase tracking-widest ${
+        isPaused ? "border-amber-400 text-amber-400" : "border-[var(--havoc-border)]"
+      }`}
+    >
       {(status === "reg_open" || isLive) && (
         <span className="relative flex h-2 w-2">
           {isLive && (
@@ -78,6 +84,7 @@ function StatusBadge({ status }: { status: string }) {
           <span className="relative inline-flex rounded-full h-2 w-2 bg-[var(--havoc-accent)]" />
         </span>
       )}
+      {isPaused && <span className="text-sm leading-none">⏸</span>}
       {labels[status] ?? status}
     </span>
   );

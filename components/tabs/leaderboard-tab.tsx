@@ -1,5 +1,6 @@
 import type { Tables } from "@/lib/supabase/types";
 import { getLeaderboardData } from "@/lib/queries/public";
+import { PausedBanner } from "@/components/paused-banner";
 
 export async function LeaderboardTab({ tournament }: { tournament: Tables<"tournaments"> }) {
   if (tournament.status === "draft" || tournament.status === "reg_open") {
@@ -18,6 +19,7 @@ export async function LeaderboardTab({ tournament }: { tournament: Tables<"tourn
 
   return (
     <div className="max-w-3xl mx-auto">
+      {tournament.status === "paused" && <PausedBanner />}
       <div className="grid grid-cols-3 gap-3 mb-8">
         <Stat label="Remaining" value={activeCount} />
         <Stat label="Eliminated" value={eliminatedCount} />

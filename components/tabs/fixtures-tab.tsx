@@ -1,5 +1,6 @@
 import type { Tables } from "@/lib/supabase/types";
 import { getBracketMatches } from "@/lib/queries/public";
+import { PausedBanner } from "@/components/paused-banner";
 
 export async function FixturesTab({ tournament }: { tournament: Tables<"tournaments"> }) {
   if (tournament.status === "draft" || tournament.status === "reg_open") {
@@ -14,6 +15,7 @@ export async function FixturesTab({ tournament }: { tournament: Tables<"tourname
 
   return (
     <div className="max-w-2xl mx-auto space-y-3">
+      {tournament.status === "paused" && <PausedBanner />}
       {matches.map((m) => (
         <div key={m.id} className="havoc-card p-4">
           <div className="flex items-center justify-between mb-2">

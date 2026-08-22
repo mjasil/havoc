@@ -9,6 +9,7 @@ const STATUS_OPTIONS = [
   { value: "reg_open", label: "Registration Open" },
   { value: "reg_closed", label: "Registration Closed" },
   { value: "live", label: "Tournament Live" },
+  { value: "paused", label: "Paused" },
   { value: "completed", label: "Completed" },
 ];
 
