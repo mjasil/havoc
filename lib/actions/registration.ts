@@ -6,9 +6,10 @@ import { getCurrentTournament } from "@/lib/queries/tournament";
 export type RegistrationActionState = {
   error: string | null;
   success: boolean;
+  existingStatus: "pending" | "approved" | "rejected" | "suspended" | null;
 };
 
-const EMPTY_STATE: RegistrationActionState = { error: null, success: false };
+const EMPTY_STATE: RegistrationActionState = { error: null, success: false, existingStatus: null };
 
 /**
  * Public registration submission. Anyone can call this (RLS allows public
@@ -72,13 +73,91 @@ export async function submitRegistrationAction(
 
   if (error) {
     if (error.code === "23505") {
+      // Already registered — look up their status so we can route them
+      // to "still pending" / "approved, log in" / "rejected" instead of
+      // just saying "duplicate" and leaving them stuck.
+      const { data: existing } = await supabase
+        .from("registrations")
+        .select("status")
+        .eq("tournament_id", tournament.id)
+        .eq("efootball_id", efootballId)
+        .maybeSingle();
+
       return {
-        ...EMPTY_STATE,
-        error: "That eFootball ID is already registered for this tournament.",
+        error: null,
+        success: false,
+        existingStatus: existing?.status ?? null,
       };
     }
     return { ...EMPTY_STATE, error: "Something went wrong submitting your registration." };
   }
 
-  return { error: null, success: true };
+  return { error: null, success: true, existingStatus: null };
+}
+
+export type StatusLookupState = {
+  error: string | null;
+  result: {
+    status: "pending" | "approved" | "rejected" | "suspended";
+    fullName: string;
+    playerCode: string | null;
+  } | null;
+};
+
+/**
+ * Public "check my registration status" lookup by eFootball ID + the
+ * phone or email they registered with. This is intentionally not a full
+ * login — it's a low-friction way for someone to see where their
+ * application stands before they have Player ID credentials.
+ */
+export async function checkRegistrationStatusAction(
+  _prevState: StatusLookupState,
+  formData: FormData
+): Promise<StatusLookupState> {
+  const tournament = await getCurrentTournament();
+  if (!tournament) {
+    return { error: "No tournament is currently available.", result: null };
+  }
+
+  const efootballId = String(formData.get("efootballId") ?? "").trim();
+  const contact = String(formData.get("contact") ?? "").trim();
+
+  if (!efootballId || !contact) {
+    return { error: "Enter your eFootball ID and the phone or email you registered with.", result: null };
+  }
+
+  const supabase = await createClient();
+  const { data: registration } = await supabase
+    .from("registrations")
+    .select("status, full_name, phone, email")
+    .eq("tournament_id", tournament.id)
+    .eq("efootball_id", efootballId)
+    .maybeSingle();
+
+  if (
+    !registration ||
+    (registration.phone !== contact && registration.email !== contact)
+  ) {
+    return { error: "No matching registration found. Check your details and try again.", result: null };
+  }
+
+  let playerCode: string | null = null;
+  if (registration.status === "approved") {
+    const { data: player } = await supabase
+      .from("players")
+      .select("player_code")
+      .eq("tournament_id", tournament.id)
+      .eq("efootball_id", efootballId)
+      .maybeSingle();
+    playerCode = player?.player_code ?? null;
+  }
+
+  return {
+    error: null,
+    result: {
+      status: registration.status,
+      fullName: registration.full_name,
+      playerCode,
+    },
+  };
 }

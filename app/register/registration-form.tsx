@@ -1,29 +1,71 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import Link from "next/link";
 import { submitRegistrationAction } from "@/lib/actions/registration";
 
 export function RegistrationForm() {
   const [state, formAction, pending] = useActionState(submitRegistrationAction, {
     error: null,
     success: false,
+    existingStatus: null,
   });
+  const [submittedId, setSubmittedId] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  function handleCopy() {
+    if (!submittedId) return;
+    navigator.clipboard.writeText(submittedId).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    });
+  }
 
   if (state.success) {
     return (
       <div className="havoc-card p-8 text-center border-t-2 border-t-[var(--havoc-accent)]">
         <p className="text-lg font-black uppercase tracking-wide mb-2">Registration Submitted</p>
-        <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed">
+        <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed mb-6">
           The organizer will review your entry. Once approved, you&apos;ll be given a
           Player ID and password to log in and track your matches.
         </p>
+        {submittedId && (
+          <div className="bg-[var(--havoc-bg)] border border-[var(--havoc-border)] p-4 mb-6">
+            <p className="text-[10px] uppercase tracking-widest text-[var(--havoc-text-dim)] mb-1">
+              Your eFootball ID (save this)
+            </p>
+            <div className="flex items-center justify-between gap-3">
+              <span className="font-mono font-bold">{submittedId}</span>
+              <button
+                type="button"
+                onClick={handleCopy}
+                className="text-xs uppercase tracking-widest border border-[var(--havoc-border)] px-3 py-1.5 hover:border-[var(--havoc-text-dim)] transition-colors shrink-0"
+              >
+                {copied ? "Copied" : "Copy"}
+              </button>
+            </div>
+          </div>
+        )}
+        <Link
+          href="/register/status"
+          className="inline-block text-xs uppercase tracking-widest text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] underline underline-offset-4"
+        >
+          Check your status later
+        </Link>
       </div>
     );
   }
 
+  if (state.existingStatus) {
+    return <AlreadyRegisteredNotice status={state.existingStatus} />;
+  }
+
   return (
     <form
-      action={formAction}
+      action={(formData) => {
+        setSubmittedId(String(formData.get("efootballId") ?? ""));
+        return formAction(formData);
+      }}
       className="havoc-card p-6 space-y-5 border-t-2 border-t-[var(--havoc-accent)]"
     >
       <Field label="Full Name" name="fullName" required autoComplete="name" />
@@ -87,7 +129,61 @@ export function RegistrationForm() {
         The organizer reviews every entry. You&apos;ll receive your Player ID and
         password after approval — you can&apos;t choose your own login.
       </p>
+      <p className="text-xs text-center">
+        <Link
+          href="/register/status"
+          className="text-[var(--havoc-text-dim)] hover:text-[var(--havoc-text)] underline underline-offset-4"
+        >
+          Already registered? Check your status
+        </Link>
+      </p>
     </form>
+  );
+}
+
+function AlreadyRegisteredNotice({
+  status,
+}: {
+  status: "pending" | "approved" | "rejected" | "suspended";
+}) {
+  if (status === "approved") {
+    return (
+      <div className="havoc-card p-8 text-center border-t-2 border-t-emerald-500">
+        <p className="text-lg font-black uppercase tracking-wide mb-2">Already Approved</p>
+        <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed mb-6">
+          This eFootball ID is already registered and approved. Use your Player ID
+          and password to log in.
+        </p>
+        <Link
+          href="/login"
+          className="inline-block bg-[var(--havoc-accent)] text-white font-bold tracking-widest uppercase py-3 px-8 hover:brightness-110 transition-all text-sm"
+        >
+          Go to Login
+        </Link>
+      </div>
+    );
+  }
+
+  if (status === "rejected") {
+    return (
+      <div className="havoc-card p-8 text-center">
+        <p className="text-lg font-black uppercase tracking-wide mb-2">Registration Not Approved</p>
+        <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed">
+          This eFootball ID&apos;s registration wasn&apos;t approved. Contact the
+          organizer if you believe this is a mistake.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="havoc-card p-8 text-center border-t-2 border-t-amber-400">
+      <p className="text-lg font-black uppercase tracking-wide mb-2">Still Pending</p>
+      <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed">
+        This eFootball ID is already registered and awaiting organizer review.
+        No need to submit again.
+      </p>
+    </div>
   );
 }
 
