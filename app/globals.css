@@ -1,0 +1,33 @@
+@import "tailwindcss";
+
+:root {
+  --havoc-bg: #0a0a0b;
+  --havoc-surface: #141416;
+  --havoc-surface-2: #1c1c1f;
+  --havoc-border: #2a2a2e;
+  --havoc-text: #f2f2f3;
+  --havoc-text-dim: #9a9aa0;
+  --havoc-accent: #ff3b30;
+  --havoc-accent-dim: #7a1c17;
+}
+
+@theme inline {
+  --color-background: var(--havoc-bg);
+  --color-foreground: var(--havoc-text);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+body {
+  background: var(--havoc-bg);
+  color: var(--havoc-text);
+}
+
+.havoc-glow {
+  text-shadow: 0 0 40px rgba(255, 59, 48, 0.35);
+}
+
+.havoc-card {
+  background: var(--havoc-surface);
+  border: 1px solid var(--havoc-border);
+}
