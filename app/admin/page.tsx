@@ -69,9 +69,17 @@ export default async function AdminDashboardPage() {
           <TournamentSettingsPanel tournament={tournament} approvedPlayers={stats.approvedPlayers} />
 
           <div className="havoc-card p-6">
-            <h2 className="text-xs font-bold tracking-widest uppercase text-[var(--havoc-text-dim)] mb-4">
-              Capacity
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xs font-bold tracking-widest uppercase text-[var(--havoc-text-dim)]">
+                Capacity
+              </h2>
+              <Link
+                href="/admin/players"
+                className="text-xs uppercase tracking-widest text-[var(--havoc-accent)] hover:underline"
+              >
+                View All Players →
+              </Link>
+            </div>
             <div className="flex items-baseline gap-2 mb-2">
               <span className="text-4xl font-black">{stats.approvedPlayers}</span>
               <span className="text-xl text-[var(--havoc-text-dim)]">/ {tournament.max_players}</span>

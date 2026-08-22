@@ -364,6 +364,7 @@ export type Database = {
       registrations: {
         Row: {
           additional_info: string | null
+          auth_user_id: string | null
           contact_pref: string | null
           created_at: string
           efootball_id: string
@@ -371,6 +372,7 @@ export type Database = {
           full_name: string
           id: string
           phone: string | null
+          player_code: string | null
           reviewed_at: string | null
           reviewed_by: string | null
           status: Database["public"]["Enums"]["registration_status"]
@@ -378,6 +380,7 @@ export type Database = {
         }
         Insert: {
           additional_info?: string | null
+          auth_user_id?: string | null
           contact_pref?: string | null
           created_at?: string
           efootball_id: string
@@ -385,6 +388,7 @@ export type Database = {
           full_name: string
           id?: string
           phone?: string | null
+          player_code?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["registration_status"]
@@ -392,6 +396,7 @@ export type Database = {
         }
         Update: {
           additional_info?: string | null
+          auth_user_id?: string | null
           contact_pref?: string | null
           created_at?: string
           efootball_id?: string
@@ -399,6 +404,7 @@ export type Database = {
           full_name?: string
           id?: string
           phone?: string | null
+          player_code?: string | null
           reviewed_at?: string | null
           reviewed_by?: string | null
           status?: Database["public"]["Enums"]["registration_status"]

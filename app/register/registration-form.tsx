@@ -9,13 +9,13 @@ export function RegistrationForm() {
     error: null,
     success: false,
     existingStatus: null,
+    playerCode: null,
   });
-  const [submittedId, setSubmittedId] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
 
   function handleCopy() {
-    if (!submittedId) return;
-    navigator.clipboard.writeText(submittedId).then(() => {
+    if (!state.playerCode) return;
+    navigator.clipboard.writeText(state.playerCode).then(() => {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     });
@@ -26,16 +26,16 @@ export function RegistrationForm() {
       <div className="havoc-card p-8 text-center border-t-2 border-t-[var(--havoc-accent)]">
         <p className="text-lg font-black uppercase tracking-wide mb-2">Registration Submitted</p>
         <p className="text-sm text-[var(--havoc-text-dim)] leading-relaxed mb-6">
-          The organizer will review your entry. Once approved, you&apos;ll be given a
-          Player ID and password to log in and track your matches.
+          The organizer will review your entry. Once approved, log in with the
+          Player ID below and the password you just created.
         </p>
-        {submittedId && (
+        {state.playerCode && (
           <div className="bg-[var(--havoc-bg)] border border-[var(--havoc-border)] p-4 mb-6">
             <p className="text-[10px] uppercase tracking-widest text-[var(--havoc-text-dim)] mb-1">
-              Your eFootball ID (save this)
+              Your Player ID
             </p>
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono font-bold">{submittedId}</span>
+              <span className="font-mono font-bold text-lg">{state.playerCode}</span>
               <button
                 type="button"
                 onClick={handleCopy}
@@ -62,10 +62,7 @@ export function RegistrationForm() {
 
   return (
     <form
-      action={(formData) => {
-        setSubmittedId(String(formData.get("efootballId") ?? ""));
-        return formAction(formData);
-      }}
+      action={formAction}
       className="havoc-card p-6 space-y-5 border-t-2 border-t-[var(--havoc-accent)]"
     >
       <Field label="Full Name" name="fullName" required autoComplete="name" />
@@ -74,6 +71,14 @@ export function RegistrationForm() {
         name="efootballId"
         required
         placeholder="e.g. FalconStrike99"
+      />
+      <Field
+        label="Create a Password"
+        name="password"
+        type="password"
+        required
+        placeholder="At least 8 characters"
+        autoComplete="new-password"
       />
       <div className="grid grid-cols-2 gap-4">
         <Field label="Phone / WhatsApp" name="phone" type="tel" autoComplete="tel" />
@@ -126,8 +131,8 @@ export function RegistrationForm() {
         {pending ? "Submitting…" : "Submit Registration"}
       </button>
       <p className="text-xs text-[var(--havoc-text-dim)] text-center leading-relaxed">
-        The organizer reviews every entry. You&apos;ll receive your Player ID and
-        password after approval — you can&apos;t choose your own login.
+        The organizer reviews every entry before your login is activated. Your
+        Player ID is assigned automatically — save the password you set above.
       </p>
       <p className="text-xs text-center">
         <Link

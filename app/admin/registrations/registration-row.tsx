@@ -7,45 +7,36 @@ import {
 } from "@/lib/actions/registration-review";
 import type { Tables } from "@/lib/supabase/types";
 
-const EMPTY_STATE = { error: null, success: false, generatedCredentials: null };
+const EMPTY_APPROVE_STATE = { error: null, success: false, approvedPlayerCode: null };
+const EMPTY_REJECT_STATE = { error: null, success: false };
 
-export function RegistrationRow({ registration }: { registration: Tables<"registrations"> }) {
+export function RegistrationRow({
+  registration,
+}: {
+  registration: Tables<"registrations">;
+}) {
   const [approveState, approveAction, approvePending] = useActionState(
     approveRegistrationAction,
-    EMPTY_STATE
+    EMPTY_APPROVE_STATE
   );
   const [rejectState, rejectAction, rejectPending] = useActionState(
     rejectRegistrationAction,
-    EMPTY_STATE
+    EMPTY_REJECT_STATE
   );
   const [confirmingReject, setConfirmingReject] = useState(false);
 
-  if (approveState.generatedCredentials) {
+  if (approveState.success) {
     return (
       <div className="havoc-card p-5 border-t-2 border-t-emerald-500">
-        <p className="text-xs uppercase tracking-widest text-emerald-400 font-bold mb-3">
-          Approved — Give these credentials to {registration.full_name}
+        <p className="text-xs uppercase tracking-widest text-emerald-400 font-bold mb-2">
+          Approved
         </p>
-        <div className="grid grid-cols-2 gap-4 mb-3">
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-[var(--havoc-text-dim)] mb-1">
-              Player ID
-            </p>
-            <p className="font-mono text-lg font-bold">
-              {approveState.generatedCredentials.playerCode}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] uppercase tracking-widest text-[var(--havoc-text-dim)] mb-1">
-              Password
-            </p>
-            <p className="font-mono text-lg font-bold">
-              {approveState.generatedCredentials.password}
-            </p>
-          </div>
-        </div>
-        <p className="text-xs text-[var(--havoc-text-dim)]">
-          This password won&apos;t be shown again — copy it now.
+        <p className="text-sm">
+          {registration.full_name} —{" "}
+          <span className="font-mono font-bold">{approveState.approvedPlayerCode}</span>
+        </p>
+        <p className="text-xs text-[var(--havoc-text-dim)] mt-1">
+          They can log in now with the password they set at registration.
         </p>
       </div>
     );
@@ -62,13 +53,18 @@ export function RegistrationRow({ registration }: { registration: Tables<"regist
     );
   }
 
-  if (registration.status === "approved" && !approveState.generatedCredentials) {
+  if (registration.status === "approved") {
     return (
       <div className="havoc-card p-5">
         <div className="flex items-center justify-between">
           <div>
             <p className="font-medium">{registration.full_name}</p>
-            <p className="text-xs text-[var(--havoc-text-dim)]">{registration.efootball_id}</p>
+            <p className="text-xs text-[var(--havoc-text-dim)]">
+              {registration.efootball_id}
+              {registration.player_code && (
+                <span className="font-mono"> · {registration.player_code}</span>
+              )}
+            </p>
           </div>
           <span className="text-xs uppercase tracking-widest text-emerald-400">Approved</span>
         </div>
@@ -81,7 +77,12 @@ export function RegistrationRow({ registration }: { registration: Tables<"regist
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <p className="font-medium">{registration.full_name}</p>
-          <p className="text-xs text-[var(--havoc-text-dim)]">{registration.efootball_id}</p>
+          <p className="text-xs text-[var(--havoc-text-dim)]">
+            {registration.efootball_id}
+            {registration.player_code && (
+              <span className="font-mono"> · will be {registration.player_code}</span>
+            )}
+          </p>
           <p className="text-xs text-[var(--havoc-text-dim)] mt-1">
             {registration.phone && <span>{registration.phone} </span>}
             {registration.email && <span>· {registration.email}</span>}

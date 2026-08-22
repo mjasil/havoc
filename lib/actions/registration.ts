@@ -1,22 +1,49 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTournament } from "@/lib/queries/tournament";
+import { playerCodeToSyntheticEmail } from "@/lib/auth/player-email";
 
 export type RegistrationActionState = {
   error: string | null;
   success: boolean;
   existingStatus: "pending" | "approved" | "rejected" | "suspended" | null;
+  playerCode: string | null;
 };
 
-const EMPTY_STATE: RegistrationActionState = { error: null, success: false, existingStatus: null };
+const EMPTY_STATE: RegistrationActionState = {
+  error: null,
+  success: false,
+  existingStatus: null,
+  playerCode: null,
+};
+
+function generatePlayerCodeCandidate(): string {
+  const num = 1000 + Math.floor(Math.random() * 9000);
+  return `HAV-${num}`;
+}
+
+async function generateUniquePlayerCode(
+  adminClient: ReturnType<typeof createAdminClient>
+): Promise<string> {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const code = generatePlayerCodeCandidate();
+    const [{ data: inPlayers }, { data: inRegistrations }] = await Promise.all([
+      adminClient.from("players").select("id").eq("player_code", code).maybeSingle(),
+      adminClient.from("registrations").select("id").eq("player_code", code).maybeSingle(),
+    ]);
+    if (!inPlayers && !inRegistrations) return code;
+  }
+  return `HAV-${Date.now().toString().slice(-6)}`;
+}
 
 /**
- * Public registration submission. Anyone can call this (RLS allows public
- * insert into `registrations`), but every business rule is enforced here
- * server-side before the insert — capacity, registration window, and
- * duplicate eFootball ID — since the RLS policy alone only gates *who* can
- * write, not *what* is a valid registration.
+ * Public registration submission. Players now choose their own password
+ * here — we create their Supabase Auth login immediately (service-role,
+ * server-only) and reserve a Player ID, but they remain `pending` and
+ * can't do anything with that login until an admin approves them and
+ * creates the matching `players` row (see registration-review.ts).
  */
 export async function submitRegistrationAction(
   _prevState: RegistrationActionState,
@@ -27,7 +54,6 @@ export async function submitRegistrationAction(
   if (!tournament) {
     return { ...EMPTY_STATE, error: "No tournament is currently available." };
   }
-
   if (tournament.status !== "reg_open") {
     return { ...EMPTY_STATE, error: "Registration is not currently open." };
   }
@@ -38,6 +64,7 @@ export async function submitRegistrationAction(
   const email = String(formData.get("email") ?? "").trim();
   const contactPref = String(formData.get("contactPref") ?? "").trim();
   const additionalInfo = String(formData.get("additionalInfo") ?? "").trim();
+  const password = String(formData.get("password") ?? "");
 
   if (!fullName || !efootballId) {
     return { ...EMPTY_STATE, error: "Full name and eFootball ID are required." };
@@ -45,10 +72,12 @@ export async function submitRegistrationAction(
   if (!phone && !email) {
     return { ...EMPTY_STATE, error: "Provide at least a phone number or an email." };
   }
+  if (password.length < 8) {
+    return { ...EMPTY_STATE, error: "Password must be at least 8 characters." };
+  }
 
   const supabase = await createClient();
 
-  // Capacity check: only approved players count against the cap.
   const { count: approvedCount } = await supabase
     .from("players")
     .select("*", { count: "exact", head: true })
@@ -61,7 +90,44 @@ export async function submitRegistrationAction(
     };
   }
 
-  const { error } = await supabase.from("registrations").insert({
+  // Check for an existing registration with this eFootball ID first, so we
+  // can route a returning applicant to their status instead of erroring.
+  const { data: existing } = await supabase
+    .from("registrations")
+    .select("status")
+    .eq("tournament_id", tournament.id)
+    .eq("efootball_id", efootballId)
+    .maybeSingle();
+
+  if (existing) {
+    return { ...EMPTY_STATE, existingStatus: existing.status };
+  }
+
+  let adminClient;
+  try {
+    adminClient = createAdminClient();
+  } catch {
+    return {
+      ...EMPTY_STATE,
+      error: "Registration is temporarily unavailable. Please try again shortly.",
+    };
+  }
+
+  const playerCode = await generateUniquePlayerCode(adminClient);
+  const syntheticEmail = playerCodeToSyntheticEmail(playerCode);
+
+  const { data: authUser, error: authError } = await adminClient.auth.admin.createUser({
+    email: syntheticEmail,
+    password,
+    email_confirm: true,
+    user_metadata: { player_code: playerCode, role: "player", pending: true },
+  });
+
+  if (authError || !authUser.user) {
+    return { ...EMPTY_STATE, error: "Could not create your login. Please try again." };
+  }
+
+  const { error: insertError } = await adminClient.from("registrations").insert({
     tournament_id: tournament.id,
     full_name: fullName,
     efootball_id: efootballId,
@@ -69,30 +135,20 @@ export async function submitRegistrationAction(
     email: email || null,
     contact_pref: contactPref || null,
     additional_info: additionalInfo || null,
+    player_code: playerCode,
+    auth_user_id: authUser.user.id,
   });
 
-  if (error) {
-    if (error.code === "23505") {
-      // Already registered — look up their status so we can route them
-      // to "still pending" / "approved, log in" / "rejected" instead of
-      // just saying "duplicate" and leaving them stuck.
-      const { data: existing } = await supabase
-        .from("registrations")
-        .select("status")
-        .eq("tournament_id", tournament.id)
-        .eq("efootball_id", efootballId)
-        .maybeSingle();
-
-      return {
-        error: null,
-        success: false,
-        existingStatus: existing?.status ?? null,
-      };
+  if (insertError) {
+    // Roll back the orphaned auth user.
+    await adminClient.auth.admin.deleteUser(authUser.user.id);
+    if (insertError.code === "23505") {
+      return { ...EMPTY_STATE, error: "That eFootball ID was just registered. Try checking your status instead." };
     }
     return { ...EMPTY_STATE, error: "Something went wrong submitting your registration." };
   }
 
-  return { error: null, success: true, existingStatus: null };
+  return { error: null, success: true, existingStatus: null, playerCode };
 }
 
 export type StatusLookupState = {
@@ -106,9 +162,7 @@ export type StatusLookupState = {
 
 /**
  * Public "check my registration status" lookup by eFootball ID + the
- * phone or email they registered with. This is intentionally not a full
- * login — it's a low-friction way for someone to see where their
- * application stands before they have Player ID credentials.
+ * phone or email they registered with.
  */
 export async function checkRegistrationStatusAction(
   _prevState: StatusLookupState,
@@ -129,27 +183,13 @@ export async function checkRegistrationStatusAction(
   const supabase = await createClient();
   const { data: registration } = await supabase
     .from("registrations")
-    .select("status, full_name, phone, email")
+    .select("status, full_name, phone, email, player_code")
     .eq("tournament_id", tournament.id)
     .eq("efootball_id", efootballId)
     .maybeSingle();
 
-  if (
-    !registration ||
-    (registration.phone !== contact && registration.email !== contact)
-  ) {
+  if (!registration || (registration.phone !== contact && registration.email !== contact)) {
     return { error: "No matching registration found. Check your details and try again.", result: null };
-  }
-
-  let playerCode: string | null = null;
-  if (registration.status === "approved") {
-    const { data: player } = await supabase
-      .from("players")
-      .select("player_code")
-      .eq("tournament_id", tournament.id)
-      .eq("efootball_id", efootballId)
-      .maybeSingle();
-    playerCode = player?.player_code ?? null;
   }
 
   return {
@@ -157,7 +197,7 @@ export async function checkRegistrationStatusAction(
     result: {
       status: registration.status,
       fullName: registration.full_name,
-      playerCode,
+      playerCode: registration.status === "approved" ? registration.player_code : null,
     },
   };
 }
