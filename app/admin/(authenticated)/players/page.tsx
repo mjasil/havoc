@@ -2,6 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth/require-admin";
 import { getCurrentTournament } from "@/lib/queries/tournament";
 import { createClient } from "@/lib/supabase/server";
+import { PlayerRowActions } from "./player-row-actions";
 
 export const metadata = { title: "Players | HAVOC Admin" };
 
@@ -76,6 +77,7 @@ export default async function PlayersPage({
                   <th className="px-4 py-3 font-medium">Status</th>
                   <th className="px-4 py-3 font-medium">Round</th>
                   <th className="px-4 py-3 font-medium text-right">W-L</th>
+                  <th className="px-4 py-3 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody>
@@ -104,6 +106,9 @@ export default async function PlayersPage({
                       <td className="px-4 py-3 text-[var(--havoc-text-dim)]">{p.current_round}</td>
                       <td className="px-4 py-3 text-right font-mono">
                         {stats ? `${stats.wins}-${stats.losses}` : "0-0"}
+                      </td>
+                      <td className="px-4 py-3">
+                        <PlayerRowActions playerId={p.id} status={p.status} />
                       </td>
                     </tr>
                   );
