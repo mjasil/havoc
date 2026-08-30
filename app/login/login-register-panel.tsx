@@ -56,7 +56,7 @@ export function LoginRegisterPanel({
         {mode === "login" ? (
           <form action={loginFormAction} className="space-y-5">
             <Field
-              label="Player ID"
+              label="Player ID, eFootball ID, or Email"
               name="playerCode"
               placeholder="HAV-1024"
               autoComplete="username"

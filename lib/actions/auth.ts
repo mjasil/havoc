@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { playerCodeToSyntheticEmail } from "@/lib/auth/player-email";
 
 export type AuthActionState = {
@@ -50,23 +51,93 @@ export async function adminLoginAction(
 }
 
 /**
- * Player login — takes a Player ID (e.g. HAV-1024) and password.
- * Resolves the synthetic email server-side and signs in via Supabase Auth.
+ * Resolves whatever identifier a player typed — their Player ID
+ * (HAV-1024), their eFootball ID, or the email they registered with —
+ * to the synthetic login email Supabase Auth actually uses.
+ *
+ * eFootball ID is matched via the public `players` table (RLS allows
+ * public read). Real email only exists on `registrations`, which is
+ * admin-only under RLS, so that lookup needs the service-role client —
+ * this never exposes registration data to the caller, it only uses it
+ * internally to find which player the email belongs to.
+ */
+async function resolveLoginEmail(identifier: string): Promise<string | null> {
+  const trimmed = identifier.trim();
+  if (!trimmed) return null;
+
+  // Looks like a Player ID already (HAV-1234) — use directly.
+  if (/^HAV-\d+$/i.test(trimmed)) {
+    return playerCodeToSyntheticEmail(trimmed);
+  }
+
+  const supabase = await createClient();
+
+  // Try eFootball ID via the public players table.
+  const { data: byEfootballId } = await supabase
+    .from("players")
+    .select("player_code")
+    .ilike("efootball_id", trimmed)
+    .maybeSingle();
+
+  if (byEfootballId) {
+    return playerCodeToSyntheticEmail(byEfootballId.player_code);
+  }
+
+  // Try their registered email — requires service-role since
+  // registrations.email isn't publicly readable.
+  if (trimmed.includes("@")) {
+    try {
+      const admin = createAdminClient();
+      const { data: registration } = await admin
+        .from("registrations")
+        .select("id")
+        .ilike("email", trimmed)
+        .eq("status", "approved")
+        .maybeSingle();
+
+      if (registration) {
+        const { data: player } = await admin
+          .from("players")
+          .select("player_code")
+          .eq("registration_id", registration.id)
+          .maybeSingle();
+        if (player) return playerCodeToSyntheticEmail(player.player_code);
+      }
+    } catch {
+      // Service-role unavailable — fall through to treating it as a
+      // Player ID guess below, which will simply fail the login.
+    }
+  }
+
+  // Last resort: maybe it's a Player ID without the exact format check
+  // catching it (e.g. lowercase, extra spaces already trimmed above).
+  return playerCodeToSyntheticEmail(trimmed);
+}
+
+/**
+ * Player login — accepts a Player ID, eFootball ID, or registered email,
+ * plus their password. Resolves to the synthetic login email server-side
+ * and signs in via Supabase Auth.
  */
 export async function playerLoginAction(
   _prevState: AuthActionState,
   formData: FormData
 ): Promise<AuthActionState> {
-  const playerCode = String(formData.get("playerCode") ?? "").trim();
+  const identifier = String(formData.get("playerCode") ?? "").trim();
   const password = String(formData.get("password") ?? "");
 
-  if (!playerCode || !password) {
-    return { error: "Player ID and password are required." };
+  if (!identifier || !password) {
+    return { error: "Enter your Player ID, eFootball ID, or email, and your password." };
+  }
+
+  const loginEmail = await resolveLoginEmail(identifier);
+  if (!loginEmail) {
+    return { error: "Invalid Player ID, eFootball ID, email, or password." };
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: playerCodeToSyntheticEmail(playerCode),
+    email: loginEmail,
     password,
   });
 
